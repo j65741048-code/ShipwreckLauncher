@@ -34,7 +34,10 @@ jobs:
       - name: Build APK
         shell: bash
         working-directory: src
+        env:
+          CF_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
         run: |
+          if [ -n "$CF_KEY" ]; then export CURSEFORGE_API_KEY="$CF_KEY"; fi
           chmod +x gradlew
           mkdir -p out
           ./gradlew jre_lwjgl3glfw:build --no-daemon --stacktrace 2>&1 | tee -a ../build.log
