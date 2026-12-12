@@ -1,0 +1,156 @@
+// Applied to the ZalithLauncher module by build.yml. Adds the sinking-ship background and new icon.
+def write = { String path, String text ->
+    def f = project.file(path)
+    f.parentFile.mkdirs()
+    f.setText(text, 'UTF-8')
+}
+
+write('src/main/java/com/movtery/zalithlauncher/ui/view/ShipSinkView.java', '''
+package com.movtery.zalithlauncher.ui.view;
+
+import android.content.Context;
+import android.graphics.*;
+import android.os.SystemClock;
+import android.util.AttributeSet;
+import android.view.View;
+import java.util.Random;
+
+public class ShipSinkView extends View {
+    private static final float DURATION = 24f;
+    private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Path path = new Path();
+    private final Random r = new Random();
+    private long start;
+    private int hull, funnel, funnels, dir;
+    private float size, x;
+
+    public ShipSinkView(Context c, AttributeSet a) {
+        super(c, a);
+        newShip();
+    }
+
+    private void newShip() {
+        int[] hulls = {0xff1b1b22, 0xff24324f, 0xff5a1f1f, 0xff2f4a3a};
+        int[] tops = {0xffd9822b, 0xffc0392b, 0xfff1c40f, 0xff2980b9};
+        hull = hulls[r.nextInt(hulls.length)];
+        funnel = tops[r.nextInt(tops.length)];
+        funnels = 1 + r.nextInt(4);
+        dir = r.nextBoolean() ? 1 : -1;
+        size = 0.4f + r.nextFloat() * 0.2f;
+        x = 0.35f + r.nextFloat() * 0.3f;
+        start = SystemClock.uptimeMillis();
+    }
+
+    private void rect(Canvas c, int color, float l, float t, float rt, float b) {
+        p.setColor(color);
+        c.drawRect(l, t, rt, b, p);
+    }
+
+    private void sea(Canvas c, float level, float time, int color) {
+        float w = getWidth(), h = getHeight();
+        path.reset();
+        path.moveTo(0, h);
+        for (int i = 0; i <= 40; i++) {
+            float px = w * i / 40f;
+            path.lineTo(px, level + (float) Math.sin(i * 0.6f + time * 2) * h * 0.012f);
+        }
+        path.lineTo(w, h);
+        path.close();
+        p.setColor(color);
+        c.drawPath(path, p);
+    }
+
+    @Override
+    protected void onDraw(Canvas c) {
+        float time = (SystemClock.uptimeMillis() - start) / 1000f;
+        if (time > DURATION) {
+            newShip();
+            time = 0;
+        }
+        float w = getWidth(), h = getHeight(), t = time / DURATION;
+        float water = h * 0.68f, len = w * size, u = len / 10f;
+        c.drawColor(0xff0d1b2e);
+        p.setColor(0x99ffffff);
+        for (int i = 0; i < 40; i++) c.drawCircle((i * 137) % 101 / 101f * w, (i * 71) % 53 / 53f * water * 0.8f, 2, p);
+        p.setColor(0xfffff3c4);
+        c.drawCircle(w * 0.85f, h * 0.2f, h * 0.06f, p);
+
+        c.save();
+        c.translate(w * x, water + t * t * (h * 0.32f + len * 0.6f));
+        c.rotate(dir * Math.min(55f, t * 80f));
+        path.reset();
+        path.moveTo(-len / 2, -u);
+        path.lineTo(len / 2, -u);
+        path.lineTo(len * 0.42f, u * 0.6f);
+        path.lineTo(-len * 0.45f, u * 0.6f);
+        path.close();
+        p.setColor(hull);
+        c.drawPath(path, p);
+        rect(c, 0xffa93226, -len * 0.45f, u * 0.25f, len * 0.43f, u * 0.6f);
+        rect(c, 0xffeeeeee, -len * 0.3f, -u * 1.8f, len * 0.3f, -u);
+        for (int i = 0; i < funnels; i++) {
+            float fx = -len * 0.24f + len * 0.48f * (i + 0.5f) / funnels;
+            rect(c, funnel, fx - u * 0.3f, -u * 3f, fx + u * 0.3f, -u * 1.8f);
+            rect(c, 0xff111111, fx - u * 0.3f, -u * 3.3f, fx + u * 0.3f, -u * 3f);
+            if (t < 0.5f) {
+                for (int s = 0; s < 6; s++) {
+                    float k = (time * 0.4f + s / 6f) % 1f;
+                    p.setColor(Color.argb((int) (120 * (1 - k)), 170, 170, 180));
+                    c.drawCircle(fx - k * u * 3, -u * 3.5f - k * u * 3, u * (0.2f + k * 0.6f), p);
+                }
+            }
+        }
+        for (int i = 0; i < 14; i++) {
+            p.setColor(t < 0.6f || (i + (int) (time * 8)) % 3 == 0 ? 0xffffd966 : 0xff333a44);
+            c.drawCircle(-len * 0.38f + i * len * 0.058f, -u * 0.4f, u * 0.14f, p);
+        }
+        c.restore();
+
+        sea(c, water, time, 0xcc14507a);
+        sea(c, water + h * 0.07f, -time, 0xdd0b3454);
+        p.setColor(0x88ffffff);
+        for (int i = 0; i < 25 && t > 0.15f; i++) {
+            float k = (time * 0.5f + i * 0.13f) % 1f;
+            c.drawCircle(w * x + ((i * 37) % 25 / 25f - 0.5f) * len, h - k * (h - water), 2 + i % 4, p);
+        }
+        p.setColor(0x55000000);
+        c.drawRect(0, 0, w, h, p);
+        postInvalidateDelayed(33);
+    }
+}
+''')
+
+def layout = project.file('src/main/res/layout/activity_launcher.xml')
+def xml = layout.getText('UTF-8')
+if (!xml.contains('ShipSinkView')) {
+    int id = xml.indexOf('@+id/background_view')
+    if (id < 0) throw new GradleException('background_view not found: upstream layout changed')
+    int end = xml.indexOf('/>', id) + 2
+    layout.setText(xml.substring(0, end) + '''
+    <com.movtery.zalithlauncher.ui.view.ShipSinkView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />''' + xml.substring(end), 'UTF-8')
+}
+
+write('src/main/res/drawable/ship_icon_fg.xml', '''<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:rotation="-20" android:pivotX="54" android:pivotY="60">
+        <path android:fillColor="#D9822B" android:pathData="M42,36h8v16h-8z M58,36h8v16h-8z" />
+        <path android:fillColor="#EEEEEE" android:pathData="M36,50h36v10h-36z" />
+        <path android:fillColor="#111118" android:pathData="M25,58h58l-8,16h-44z" />
+    </group>
+    <path android:fillColor="#2E86C1" android:pathData="M20,70q8,-6 17,0t17,0t17,0t17,0v14h-68z" />
+</vector>
+''')
+
+['ic_launcher', 'ic_launcher_round'].each {
+    write("src/main/res/mipmap-anydpi-v26/${it}.xml", '''<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/ship_icon_bg" />
+    <foreground android:drawable="@drawable/ship_icon_fg" />
+</adaptive-icon>
+''')
+}
+write('src/main/res/drawable/ship_icon_bg.xml', '''<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="#0D1B2E" />
+</shape>
+''')
