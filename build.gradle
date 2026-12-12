@@ -60,24 +60,8 @@ public class ShipSinkView extends View {
         c.drawPath(path, p);
     }
 
-    @Override
-    protected void onDraw(Canvas c) {
-        float time = (SystemClock.uptimeMillis() - start) / 1000f;
-        if (time > DURATION) {
-            newShip();
-            time = 0;
-        }
-        float w = getWidth(), h = getHeight(), t = time / DURATION;
-        float water = h * 0.68f, len = w * size, u = len / 10f;
-        c.drawColor(0xff0d1b2e);
-        p.setColor(0x99ffffff);
-        for (int i = 0; i < 40; i++) c.drawCircle((i * 137) % 101 / 101f * w, (i * 71) % 53 / 53f * water * 0.8f, 2, p);
-        p.setColor(0xfffff3c4);
-        c.drawCircle(w * 0.85f, h * 0.2f, h * 0.06f, p);
-
-        c.save();
-        c.translate(w * x, water + t * t * (h * 0.32f + len * 0.6f));
-        c.rotate(dir * Math.min(55f, t * 80f));
+    private void drawShip(Canvas c, float len, float time, float t) {
+        float u = len / 10f;
         path.reset();
         path.moveTo(-len / 2, -u);
         path.lineTo(len / 2, -u);
@@ -92,7 +76,7 @@ public class ShipSinkView extends View {
             float fx = -len * 0.24f + len * 0.48f * (i + 0.5f) / funnels;
             rect(c, funnel, fx - u * 0.3f, -u * 3f, fx + u * 0.3f, -u * 1.8f);
             rect(c, 0xff111111, fx - u * 0.3f, -u * 3.3f, fx + u * 0.3f, -u * 3f);
-            if (t < 0.5f) {
+            if (t < 0.5f && time > 0) {
                 for (int s = 0; s < 6; s++) {
                     float k = (time * 0.4f + s / 6f) % 1f;
                     p.setColor(Color.argb((int) (120 * (1 - k)), 170, 170, 180));
@@ -104,6 +88,38 @@ public class ShipSinkView extends View {
             p.setColor(t < 0.6f || (i + (int) (time * 8)) % 3 == 0 ? 0xffffd966 : 0xff333a44);
             c.drawCircle(-len * 0.38f + i * len * 0.058f, -u * 0.4f, u * 0.14f, p);
         }
+    }
+
+    public Bitmap render(int h, int f, int n) {
+        hull = new int[]{0xff1b1b22, 0xff24324f, 0xff5a1f1f, 0xff2f4a3a}[h];
+        funnel = new int[]{0xffd9822b, 0xffc0392b, 0xfff1c40f, 0xff2980b9}[f];
+        funnels = n;
+        Bitmap b = Bitmap.createBitmap(800, 500, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        c.translate(400, 330);
+        drawShip(c, 700, 0, 0);
+        return b;
+    }
+
+    @Override
+    protected void onDraw(Canvas c) {
+        float time = (SystemClock.uptimeMillis() - start) / 1000f;
+        if (time > DURATION) {
+            newShip();
+            time = 0;
+        }
+        float w = getWidth(), h = getHeight(), t = time / DURATION;
+        float water = h * 0.68f, len = w * size;
+        c.drawColor(0xff0d1b2e);
+        p.setColor(0x99ffffff);
+        for (int i = 0; i < 40; i++) c.drawCircle((i * 137) % 101 / 101f * w, (i * 71) % 53 / 53f * water * 0.8f, 2, p);
+        p.setColor(0xfffff3c4);
+        c.drawCircle(w * 0.85f, h * 0.2f, h * 0.06f, p);
+
+        c.save();
+        c.translate(w * x, water + t * t * (h * 0.32f + len * 0.6f));
+        c.rotate(dir * Math.min(55f, t * 80f));
+        drawShip(c, len, time, t);
         c.restore();
 
         sea(c, water, time, 0xcc14507a);
@@ -134,12 +150,16 @@ if (!xml.contains('ShipSinkView')) {
 
 write('src/main/res/drawable/ship_icon_fg.xml', '''<vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <group android:rotation="-20" android:pivotX="54" android:pivotY="60">
-        <path android:fillColor="#D9822B" android:pathData="M42,36h8v16h-8z M58,36h8v16h-8z" />
-        <path android:fillColor="#EEEEEE" android:pathData="M36,50h36v10h-36z" />
-        <path android:fillColor="#111118" android:pathData="M25,58h58l-8,16h-44z" />
-    </group>
-    <path android:fillColor="#2E86C1" android:pathData="M20,70q8,-6 17,0t17,0t17,0t17,0v14h-68z" />
+    <path android:fillColor="#C9694A" android:strokeColor="#2B211C" android:strokeWidth="2.2" android:strokeLineJoin="round" android:strokeLineCap="round"
+        android:pathData="M27,55C39,53 52,50 79,41C78,50 75,60 69,66C56,69 45,73 36,75C32,69 29,62 27,55Z" />
+    <path android:fillColor="#FBF3DF" android:strokeColor="#2B211C" android:strokeWidth="2" android:strokeLineJoin="round"
+        android:pathData="M39,52.5L37,43C46,40 55,38 63,35L66,45C57,48 48,50 39,52.5Z" />
+    <path android:fillColor="#E0A43C" android:strokeColor="#2B211C" android:strokeWidth="2" android:strokeLineJoin="round"
+        android:pathData="M43,41.5L39.5,30L46.5,28.5L50,39.5Z M54,38L51,27L57.5,25L61,36Z" />
+    <path android:strokeColor="#2B211C" android:strokeWidth="1.6" android:strokeLineCap="round"
+        android:pathData="M41,28C37,24 43,21 39,18 M52,24C49,20 56,19 53,15 M38,63l1,1 M47,60l1,1 M56,57l1,1 M65,53l1,1" />
+    <path android:fillColor="#5C93A8" android:strokeColor="#2B211C" android:strokeWidth="2.2" android:strokeLineJoin="round" android:strokeLineCap="round"
+        android:pathData="M22,72C27,66 32,68 36,72C41,66 47,67 52,71C57,65 63,67 68,70C74,64 80,66 86,70C82,82 70,88 54,88C39,88 26,83 22,72Z" />
 </vector>
 ''')
 
@@ -151,6 +171,194 @@ write('src/main/res/drawable/ship_icon_fg.xml', '''<vector xmlns:android="http:/
 ''')
 }
 write('src/main/res/drawable/ship_icon_bg.xml', '''<shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <solid android:color="#0D1B2E" />
+    <solid android:color="#EAD9B5" />
 </shape>
+''')
+
+// Top bar button: ship export, optimized NeoForge, Legacy Fabric
+def xml2 = layout.getText('UTF-8')
+if (!xml2.contains('ShipExtras')) {
+    int at = xml2.lastIndexOf('<ImageButton', xml2.indexOf('@+id/download_button'))
+    layout.setText(xml2.substring(0, at) + '''<com.movtery.zalithlauncher.extras.ShipExtras
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:paddingHorizontal="12dp"
+            android:text="Extras"
+            android:textColor="#FFFFFF"
+            app:layout_constraintEnd_toStartOf="@+id/download_button"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        ''' + xml2.substring(at), 'UTF-8')
+}
+
+write('src/main/java/com/movtery/zalithlauncher/extras/ShipExtras.kt', '''
+package com.movtery.zalithlauncher.extras
+
+import android.app.Activity
+import android.app.AlertDialog
+import android.content.ContentValues
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.Intent
+import android.graphics.Bitmap
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
+import android.util.AttributeSet
+import android.widget.TextView
+import android.widget.Toast
+import com.movtery.zalithlauncher.event.value.InstallGameEvent
+import com.movtery.zalithlauncher.feature.customprofilepath.ProfilePathHome
+import com.movtery.zalithlauncher.feature.mod.modloader.NeoForgeDownloadTask
+import com.movtery.zalithlauncher.feature.version.VersionConfig
+import com.movtery.zalithlauncher.feature.version.VersionsManager
+import com.movtery.zalithlauncher.feature.version.install.*
+import com.movtery.zalithlauncher.ui.view.ShipSinkView
+import com.movtery.zalithlauncher.utils.runtime.SelectRuntimeUtils
+import net.kdt.pojavlaunch.JavaGUILauncherActivity
+import net.kdt.pojavlaunch.tasks.AsyncMinecraftDownloader
+import com.movtery.zalithlauncher.utils.LauncherProfiles
+import org.greenrobot.eventbus.EventBus
+import org.json.JSONArray
+import java.io.File
+import java.net.URL
+import java.net.URLEncoder
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+import kotlin.concurrent.thread
+
+class ShipExtras(context: Context, attrs: AttributeSet?) : TextView(context, attrs) {
+    private val prefs = context.getSharedPreferences("ship_extras", Context.MODE_PRIVATE)
+    private val neoName = "NeoForge-1.21.1-Optimized"
+
+    init {
+        setOnClickListener {
+            AlertDialog.Builder(context)
+                .setItems(arrayOf("Download all ships (.zip)", "Install optimized NeoForge 1.21.1", "Install Legacy Fabric 1.8.9")) { _, i ->
+                    when (i) {
+                        0 -> exportShips()
+                        1 -> installNeoForge()
+                        else -> installLegacyFabric()
+                    }
+                }.show()
+        }
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        if (!prefs.getBoolean("auto_done", false)) postDelayed({ installNeoForge() }, 4000)
+    }
+
+    private fun activity(): Activity {
+        var c = context
+        while (c !is Activity) c = (c as ContextWrapper).baseContext
+        return c
+    }
+
+    private fun toast(s: String) { post { Toast.makeText(context, s, Toast.LENGTH_LONG).show() } }
+
+    private fun exportShips() {
+        toast("Drawing ships...")
+        thread {
+            runCatching {
+                val name = "ships-" + System.currentTimeMillis() + ".zip"
+                val out = if (Build.VERSION.SDK_INT >= 29) {
+                    val v = ContentValues()
+                    v.put(MediaStore.Downloads.DISPLAY_NAME, name)
+                    v.put(MediaStore.Downloads.MIME_TYPE, "application/zip")
+                    val uri = context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v)!!
+                    context.contentResolver.openOutputStream(uri)!!
+                } else {
+                    File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), name).outputStream()
+                }
+                ZipOutputStream(out).use { zip ->
+                    val ship = ShipSinkView(context, null)
+                    for (h in 0..3) for (f in 0..3) for (n in 1..4) {
+                        zip.putNextEntry(ZipEntry("ship_hull" + h + "_color" + f + "_funnels" + n + ".png"))
+                        val b = ship.render(h, f, n)
+                        b.compress(Bitmap.CompressFormat.PNG, 100, zip)
+                        b.recycle()
+                        zip.closeEntry()
+                    }
+                }
+                toast("Saved to Downloads: " + name)
+            }.onFailure { toast("Export failed: " + it.message) }
+        }
+    }
+
+    private fun installVersion(mc: String, name: String, tasks: Map<Addon, InstallTaskItem>, tries: Int = 60) {
+        if (AsyncMinecraftDownloader.getListedVersion(mc) == null) {
+            if (tries > 0) postDelayed({ installVersion(mc, name, tasks, tries - 1) }, 2000)
+            else toast("Version list not loaded. Check your internet, then use Extras.")
+            return
+        }
+        EventBus.getDefault().post(InstallGameEvent(mc, name, tasks))
+        prefs.edit().putBoolean("auto_done", true).apply()
+    }
+
+    private fun installNeoForge() {
+        if (VersionsManager.isVersionExists(neoName, true)) { toast(neoName + " is already installed"); return }
+        toast("Setting up " + neoName)
+        thread {
+            runCatching {
+                val meta = URL("https://maven.neoforged.net/releases/net/neoforged/neoforge/maven-metadata.xml").readText()
+                val version = meta.split("<version>").map { it.substringBefore("</version>") }
+                    .last { it.startsWith("21.1.") && !it.contains("-") }
+
+                val mods = object : InstallTask {
+                    override fun run(customName: String): File? {
+                        val folder = File(ProfilePathHome.getVersionsHome(), customName)
+                        val dir = File(folder, "mods")
+                        dir.mkdirs()
+                        val query = "?loaders=" + URLEncoder.encode("[" + 34.toChar() + "neoforge" + 34.toChar() + "]", "UTF-8") +
+                            "&game_versions=" + URLEncoder.encode("[" + 34.toChar() + "1.21.1" + 34.toChar() + "]", "UTF-8")
+                        for (slug in listOf("sodium", "lithium", "ferrite-core", "immediatelyfast", "entityculling", "modernfix")) {
+                            runCatching {
+                                val list = JSONArray(URL("https://api.modrinth.com/v2/project/" + slug + "/version" + query).readText())
+                                val file = list.getJSONObject(0).getJSONArray("files").getJSONObject(0)
+                                URL(file.getString("url")).openStream().use { input ->
+                                    File(dir, file.getString("filename")).outputStream().use { input.copyTo(it) }
+                                }
+                            }.onFailure { toast("Could not download " + slug) }
+                        }
+                        val config = VersionConfig(folder)
+                        config.setIsolationType(VersionConfig.IsolationType.ENABLE)
+                        config.save()
+                        return null
+                    }
+                }
+                val tasks = linkedMapOf(
+                    Addon.FABRIC_API to InstallTaskItem("mods", true, mods, null),
+                    Addon.NEOFORGE to InstallTaskItem(version, false, NeoForgeDownloadTask(version)) { act, jar ->
+                        val intent = Intent(act, JavaGUILauncherActivity::class.java)
+                        InstallArgsUtils("1.21.1", version).setNeoForge(intent, jar, neoName)
+                        SelectRuntimeUtils.selectRuntime(act, "NeoForge") { jre ->
+                            LauncherProfiles.generateLauncherProfiles()
+                            intent.putExtra(JavaGUILauncherActivity.EXTRAS_JRE_NAME, jre)
+                            act.startActivity(intent)
+                        }
+                    }
+                )
+                post { installVersion("1.21.1", neoName, tasks) }
+            }.onFailure { toast("NeoForge setup failed: " + it.message) }
+        }
+    }
+
+    private fun installLegacyFabric() {
+        val name = "LegacyFabric-1.8.9"
+        if (VersionsManager.isVersionExists(name, true)) { toast(name + " is already installed"); return }
+        val task = object : InstallTask {
+            override fun run(customName: String): File? {
+                val base = "https://meta.legacyfabric.net/v2/versions/loader/1.8.9"
+                val v = JSONArray(URL(base).readText()).getJSONObject(0).getJSONObject("loader").getString("version")
+                val dir = File(ProfilePathHome.getVersionsHome(), customName)
+                dir.mkdirs()
+                File(dir, customName + ".json").writeText(URL(base + "/" + v + "/profile/json").readText())
+                return null
+            }
+        }
+        installVersion("1.8.9", name, mapOf(Addon.FABRIC to InstallTaskItem("latest", false, task, null)))
+    }
+}
 ''')
